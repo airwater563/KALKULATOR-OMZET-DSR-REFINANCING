@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Omzet, DSR & Estimasi Pelunasan</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 14px;
+    }
+    .app {
+      max-width: 600px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+    }
+    h1 { font-size: 1.2rem; margin: 0 0 4px; }
+    .sub { font-size: 0.85rem; color: #64748b; margin: 0 0 14px; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 11px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 8px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #ffffff;
+      color: #1d4ed8;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin: 16px 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .hint {
+      font-size: 0.76rem;
+      color: #64748b;
+      margin: -2px 0 10px;
+    }
+    select, input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      margin-bottom: 11px;
+      background: #fff;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 480px) {
+      .grid-2 { grid-template-columns: 1fr; gap: 0; }
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    button.btn-primary {
+      flex: 2;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.btn-reset {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .summary-card {
+      margin-top: 16px;
+      border: 1px solid #bfdbfe;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 14px;
+      display: none;
+    }
+    .row-stat {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px dashed #e2e8f0;
+      font-size: 0.9rem;
+    }
+    .row-stat:last-child { border-bottom: none; }
+    .row-stat strong { font-size: 0.96rem; }
+    .highlight-omzet { color: #1d4ed8; font-size: 1.05rem !important; }
+    .highlight-laba { color: #15803d; font-size: 1.05rem !important; }
+
+    .dsr-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+    }
+    .dsr-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #1d4ed8;
+    }
+    .dsr-sub {
+      font-size: 0.82rem;
+      color: #475569;
+      margin-top: 4px;
+    }
+
+    .pelunasan-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      display: none;
+    }
+    .pelunasan-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #1d4ed8;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Kalkulator Analisa Usaha & Pelunasan</h1>
+    <p class="sub">Alat hitung cepat untuk tim lapangan (tanpa penyimpanan data).</p>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" onclick="bukaTab('omzet', this)">Omzet & DSR</button>
+      <button type="button" class="tab-btn" onclick="bukaTab('pelunasan', this)">Estimasi Pelunasan</button>
+    </div>
+
+    <!-- TAB 1: OMZET + DSR TERGABUNG -->
+    <section id="tab-omzet" class="page active">
+      <label for="jenisUsaha">Pilih Jenis Usaha</label>
+      <select id="jenisUsaha" onchange="renderFormUsaha()">
+        <option value="">-- Pilih Jenis Usaha --</option>
+        <option value="kaki_lima">1. Usaha Pedagang Kaki Lima (Cth: Baso)</option>
+        <option value="eceran">2. Usaha Pedagang Eceran (Cth: Kelontong)</option>
+        <option value="makanan">3. Usaha Makanan / Minuman (Cth: Nasi Goreng)</option>
+        <option value="konstruksi">4. Usaha Jasa Konstruksi (Cth: Kontraktor)</option>
+        <option value="angkutan_tanah">5. Usaha Jasa Angkutan Tanah</option>
+        <option value="angkutan_cpo">6. Usaha Jasa Angkutan CPO</option>
+        <option value="rental">7. Usaha Jasa Rental</option>
+        <option value="peternakan">8. Usaha Peternakan (Cth: Ayam)</option>
+        <option value="perikanan">9. Usaha Perikanan (Cth: Nelayan)</option>
+        <option value="kost">10. Usaha Properti Sewa (Kost)</option>
+      </select>
+
+      <div id="formUsaha"></div>
+
+      <div id="blokDsr" style="display: none;">
+        <div class="section-title">Perhitungan DSR (Debt Service Ratio)</div>
+        <label for="totalAngsuran">Total Cicilan / Kewajiban Bulanan (Rp)</label>
+        <input type="number" id="totalAngsuran" min="0" placeholder="Contoh: 3500000" />
+        <div class="hint">DSR dihitung dari Total Cicilan ÷ Laba Operasional bulanan usaha.</div>
+      </div>
+
+      <div class="btn-row" id="aksiOmzet" style="display: none;">
+        <button type="button" class="btn-primary" onclick="hitungSemuaOmzetDsr()">Hitung Omzet & DSR</button>
+        <button type="button" class="btn-reset" onclick="resetOmzet()">Reset</button>
+      </div>
+
+      <div class="summary-card" id="hasilOmzetBox">
+        <div class="section-title" style="margin-top:0;">Ringkasan Keuangan Usaha / Bulan</div>
+        <div class="row-stat"><span>Pendapatan (Omzet)</span><strong class="highlight-omzet" id="outPendapatan">Rp 0</strong></div>
+        <div class="row-stat"><span>Total HPP</span><strong id="outHpp">Rp 0</strong></div>
+        <div class="row-stat"><span>Total Opex</span><strong id="outOpex">Rp 0</strong></div>
+        <div class="row-stat"><span>Laba Operasional</span><strong class="highlight-laba" id="outLaba">Rp 0</strong></div>
+        <div class="row-stat"><span>% Laba Operasional</span><strong id="outPersenLaba">0,00%</strong></div>
+
+        <div class="dsr-box">
+          <div style="font-size:0.84rem; font-weight:700; color:#1e3a8a;">Estimasi DSR</div>
+          <div class="dsr-val" id="outDsr">0,00%</div>
+          <div class="dsr-sub" id="outDsrKet"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ESTIMASI PELUNASAN -->
+    <section id="tab-pelunasan" class="page">
+      <div class="section-title" style="margin-top:0;">Data Pelunasan</div>
+
+      <label for="b1Os">Outstanding / Sisa Pokok (Rp)</label>
+      <input type="number" id="b1Os" step="any" placeholder="Contoh: 919775" />
+
+      <div class="grid-2">
+        <div>
+          <label for="b2Rate">Rate Eff (%)</label>
+          <input type="number" id="b2Rate" step="any" placeholder="Contoh: 39.398" />
+        </div>
+        <div>
+          <label for="b4Penalty">Penalty OS (Rp)</label>
+          <input type="number" id="b4Penalty" step="any" placeholder="Contoh: 232250" />
+        </div>
+      </div>
+
+      <div class="section-title">Hitung Jumlah Hari (Opsional via Tanggal)</div>
+      <div class="grid-2">
+        <div>
+          <label for="tglPpd">Tanggal PPD</label>
+          <input type="date" id="tglPpd" onchange="hitungHariOtomatis()" />
+        </div>
+        <div>
+          <label for="tglJthTempo">Tgl Jatuh Tempo Terakhir</label>
+          <input type="date" id="tglJthTempo" onchange="hitungHariOtomatis()" />
+        </div>
+      </div>
+
+      <label for="b3Hari">Jumlah Hari</label>
+      <input type="number" id="b3Hari" step="any" placeholder="Contoh: 73" />
+      <div class="hint">Terisi otomatis saat Tanggal PPD & Tgl Jatuh Tempo dipilih (selisih hari + 1), atau isi manual.</div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-primary" onclick="hitungPelunasan()">Hitung Estimasi Pelunasan</button>
+        <button type="button" class="btn-reset" onclick="resetPelunasan()">Reset</button>
+      </div>
+
+      <div class="pelunasan-box" id="hasilPelunasanBox">
+        <div style="font-size:0.85rem; font-weight:700; color:#1e3a8a;">Estimasi Pelunasan</div>
+        <div class="pelunasan-val" id="outPelunasan">Rp 0</div>
+        <div class="dsr-sub" id="outPelunasanKet"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function num(id) {
+      const el = document.getElementById(id);
+      if (!el) return 0;
+      const v = parseFloat(el.value);
+      return Number.isNaN(v) ? 0 : v;
+    }
+
+    function rupiah(n) {
+      return new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0
+      }).format(Number.isFinite(n) ? Math.round(n) : 0);
+    }
+
+    function persen(n) {
+      const val = Number.isFinite(n) ? n : 0;
+      return val.toFixed(2).replace(".", ",") + "%";
+    }
+
+    function bukaTab(nama, btn) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + nama).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function field(id, labelText, placeholder = "", val = "") {
+      const vAttr = val !== "" ? `value="${val}"` : "";
+      return `
+        <label for="${id}">${labelText}</label>
+        <input type="number" id="${id}" step="any" placeholder="${placeholder}" ${vAttr} />
+      `;
+    }
+
+    function renderFormUsaha() {
+      const j = document.getElementById("jenisUsaha").value;
+      const box = document.getElementById("formUsaha");
+      const blokDsr = document.getElementById("blokDsr");
+      const aksi = document.getElementById("aksiOmzet");
+      document.getElementById("hasilOmzetBox").style.display = "none";
+
+      if (!j) {
+        box.innerHTML = "";
+        blokDsr.style.display = "none";
+        aksi.style.display = "none";
+        return;
+      }
+
+      blokDsr.style.display = "block";
+      aksi.style.display = "flex";
+
+      const templates = {
+        kaki_lima: `
+          <div class="section-title">Pendapatan</div>
+          ${field("kl_harga", "Harga per Porsi (Rp)", "25000")}
+          ${field("kl_jual", "Rata-rata Penjualan / Hari", "75")}
+          ${field("kl_hari", "Jumlah Hari Berjualan / Bulan", "25", "25")}
+          <div class="section-title">HPP / Hari</div>
+          ${field("kl_hpp1", "Biaya Pembelian Bahan / Hari (Rp)", "1000000")}
+          ${field("kl_hpp2", "Biaya Bahan Bakar / Hari (Rp)", "100000")}
+          ${field("kl_hpp3", "Biaya Lain-lain / Hari (Rp)", "150000")}
+          <div class="section-title">Opex / Hari</div>
+          ${field("kl_opex1", "Biaya / Upah Karyawan / Hari (Rp)", "75000")}
+          ${field("kl_opex2", "Biaya Sewa Lapak / Hari (Rp)", "150000")}
+        `,
+        eceran: `
+          <div class="section-title">Pendapatan</div>
+          ${field("ec_jual", "Jumlah Penjualan Harian (Rp)", "2000000")}
+          ${field("ec_hari", "Jumlah Hari Berjualan / Bulan", "25", "25")}
+          <div class="section-title">HPP / Bulan</div>
+          ${field("ec_hpp1", "Belanja Barang / Bulan (Rp)", "30000000")}
+          ${field("ec_hpp2", "Ongkos Angkut / Bulan (Rp)", "5000000")}
+          <div class="section-title">Opex / Bulan</div>
+          ${field("ec_opex1", "Biaya / Upah Karyawan / Bulan (Rp)", "1500000")}
+          ${field("ec_opex2", "Biaya Listrik / Bulan (Rp)", "500000")}
+          ${field("ec_opex3", "Biaya Sewa Lapak / Bulan (Rp)", "3000000")}
+        `,
+        makanan: `
+          <div class="section-title">Pendapatan</div>
+          ${field("mk_harga", "Harga per Porsi (Rp)", "15000")}
+          ${field("mk_jual", "Rata-rata Penjualan / Hari", "100")}
+          ${field("mk_hari", "Jumlah Hari Berjualan / Bulan", "30", "30")}
+          <div class="section-title">HPP / Hari (Dikalikan Hari Berjualan)</div>
+          ${field("mk_hpp1", "Biaya Pembelian Beras / Hari (Rp)", "300000")}
+          ${field("mk_hpp2", "Biaya Minyak Goreng / Hari (Rp)", "150000")}
+          ${field("mk_hpp3", "Biaya Bumbu dll / Hari (Rp)", "400000")}
+          ${field("mk_hpp4", "Biaya Gas Elpiji / Hari (Rp)", "100000")}
+          <div class="section-title">Opex / Hari (Dikalikan Hari Berjualan)</div>
+          ${field("mk_opex1", "Biaya Sewa Lapak / Hari (Rp)", "150000")}
+        `,
+        konstruksi: `
+          <div class="section-title">Pendapatan</div>
+          ${field("kn_spk", "Harga SPK / Project (Rp)", "180000000")}
+          ${field("kn_bulan", "Jangka Waktu Project (Bulan)", "3", "3")}
+          <div class="section-title">HPP</div>
+          ${field("kn_bahan", "Biaya Bahan Bangunan / Hari (Rp) [×25]", "1000000")}
+          ${field("kn_sewa", "Biaya Sewa Alat + BBM / Bulan (Rp)", "10000000")}
+          <div class="section-title">Opex</div>
+          ${field("kn_upah", "Upah Karyawan / Bulan (Rp)", "2000000")}
+          ${field("kn_org", "Jumlah Karyawan (Orang)", "3")}
+        `,
+        angkutan_tanah: `
+          <div class="section-title">Pendapatan</div>
+          ${field("at_tarif", "Tarif Angkut / Rite (Rp)", "1000000")}
+          ${field("at_rite", "Jumlah Ritase / Hari", "2")}
+          ${field("at_hari", "Jumlah Hari Kerja / Bulan", "25", "25")}
+          <div class="section-title">HPP & Opex</div>
+          ${field("at_jalan", "Uang Jalan (Supir + BBM) / Rite (Rp)", "600000")}
+          ${field("at_maint", "Maintenance Unit / Bulan (Rp)", "3000000")}
+          ${field("at_opex", "Opex (Listrik, Air dll) / Bulan (Rp)", "5000000")}
+        `,
+        angkutan_cpo: `
+          <div class="section-title">Pendapatan</div>
+          ${field("cp_tarif", "Tarif Angkut / kg (Rp)", "200")}
+          ${field("cp_ton", "Kapasitas Tangki (Ton/Hari)", "40")}
+          ${field("cp_rite", "Jumlah Ritase / Hari", "1")}
+          ${field("cp_hari", "Jumlah Hari Kerja / Bulan", "25", "25")}
+          <div class="section-title">HPP & Opex</div>
+          ${field("cp_jalan", "Uang Jalan / Rite / Supir (Rp)", "3000000")}
+          ${field("cp_supir", "Jumlah Supir (Orang)", "2")}
+          ${field("cp_maint", "Maintenance Unit / Bulan (Rp)", "3000000")}
+          ${field("cp_opex", "Opex (Listrik, Air dll) / Bulan (Rp)", "5000000")}
+        `,
+        rental: `
+          <div class="section-title">Pendapatan</div>
+          ${field("rn_harga", "Harga Rental / Bulan (Rp)", "6000000")}
+          <div class="section-title">HPP / Bulan</div>
+          ${field("rn_maint", "Maintenance Unit / Bulan (Rp)", "3000000")}
+          ${field("rn_stnk", "STNK + KIR Rata-rata / Bulan (Rp)", "1000000")}
+        `,
+        peternakan: `
+          <div class="section-title">Pendapatan</div>
+          ${field("pt_hAyam", "Harga Jual Ayam / Ekor (Rp)", "30000")}
+          ${field("pt_jAyam", "Rata-rata Penjualan Ayam / Hari", "100")}
+          ${field("pt_hKot", "Harga Jual Kotoran / kg (Rp)", "4000")}
+          ${field("pt_jKot", "Rata-rata Penjualan Kotoran / Hari (kg)", "10")}
+          ${field("pt_hari", "Jumlah Hari Berjualan / Bulan", "30", "30")}
+          <div class="section-title">HPP</div>
+          ${field("pt_pakan", "Biaya Pakan / Hari (Rp)", "1800000")}
+          ${field("pt_vaksin", "Biaya Vaksin / Bulan (Rp)", "500000")}
+          ${field("pt_listrik", "Biaya Listrik & Air / Bulan (Rp)", "2000000")}
+          ${field("pt_modal", "Modal Tempat Ternak & Lingkungan / Bulan (Rp)", "5000000")}
+          <div class="section-title">Opex</div>
+          ${field("pt_upah", "Tenaga Kerja / Orang / Bulan (Rp)", "1500000")}
+          ${field("pt_org", "Jumlah Tenaga Kerja (Orang)", "5")}
+        `,
+        perikanan: `
+          <div class="section-title">Pendapatan / Bulan</div>
+          ${field("pk_h1", "Harga Ikan Gabus / kg (Rp)", "22000")}
+          ${field("pk_j1", "Rata-rata Penjualan Ikan Gabus (kg)", "30")}
+          ${field("pk_h2", "Harga Ikan Teri / kg (Rp)", "40000")}
+          ${field("pk_j2", "Rata-rata Penjualan Ikan Teri (kg)", "50")}
+          ${field("pk_h3", "Harga Udang Lobster / kg (Rp)", "240000")}
+          ${field("pk_j3", "Rata-rata Penjualan Udang Lobster (kg)", "100")}
+          <div class="section-title">HPP</div>
+          ${field("pk_pakan", "Biaya Pakan / Hari (Rp) [×Penjualan Lobster]", "150000")}
+          ${field("pk_vaksin", "Biaya Vaksin / Bulan (Rp)", "150000")}
+          ${field("pk_listrik", "Biaya Listrik & Air / Bulan (Rp)", "120000")}
+          <div class="section-title">Opex</div>
+          ${field("pk_upah", "Tenaga Kerja / Orang / Bulan (Rp)", "1000000")}
+          ${field("pk_org", "Jumlah Tenaga Kerja (Orang)", "5")}
+        `,
+        kost: `
+          <div class="section-title">Pendapatan</div>
+          ${field("ks_harga", "Harga Sewa / Kamar (Rp)", "1800000")}
+          ${field("ks_kamar", "Rataan Jumlah Kamar Terisi", "27")}
+          <div class="section-title">HPP / Bulan</div>
+          ${field("ks_modal", "Biaya Modal & Depresiasi / Bulan (Rp)", "25000000")}
+          ${field("ks_rawat", "Biaya Pemeliharaan / Bulan (Rp)", "3000000")}
+          ${field("ks_pajak", "Biaya Pajak & Legalitas / Bulan (Rp)", "2430000")}
+          <div class="section-title">Opex / Bulan</div>
+          ${field("ks_util", "Biaya Utilitas & Dapur / Bulan (Rp)", "6000000")}
+          ${field("ks_jaga", "Biaya / Upah Penjaga Kost / Bulan (Rp)", "3500000")}
+          ${field("ks_aman", "Biaya Keamanan & Lingkungan / Bulan (Rp)", "500000")}
+        `
+      };
+
+      box.innerHTML = templates[j] || "";
+    }
+
+    function hitungSemuaOmzetDsr() {
+      const j = document.getElementById("jenisUsaha").value;
+      if (!j) return;
+
+      let pendapatan = 0;
+      let hpp = 0;
+      let opex = 0;
+
+      if (j === "kaki_lima") {
+        const hari = num("kl_hari");
+        pendapatan = num("kl_harga") * num("kl_jual") * hari;
+        hpp = (num("kl_hpp1") + num("kl_hpp2") + num("kl_hpp3")) * hari;
+        opex = (num("kl_opex1") + num("kl_opex2")) * hari;
+      } else if (j === "eceran") {
+        pendapatan = num("ec_jual") * num("ec_hari");
+        hpp = num("ec_hpp1") + num("ec_hpp2");
+        opex = num("ec_opex1") + num("ec_opex2") + num("ec_opex3");
+      } else if (j === "makanan") {
+        const hari = num("mk_hari");
+        pendapatan = num("mk_harga") * num("mk_jual") * hari;
+        hpp = (num("mk_hpp1") + num("mk_hpp2") + num("mk_hpp3") + num("mk_hpp4")) * hari;
+        opex = num("mk_opex1") * hari;
+      } else if (j === "konstruksi") {
+        const bln = num("kn_bulan");
+        pendapatan = bln > 0 ? num("kn_spk") / bln : 0;
+        hpp = (num("kn_bahan") * 25) + num("kn_sewa");
+        opex = num("kn_upah") * num("kn_org");
+      } else if (j === "angkutan_tanah") {
+        const rite = num("at_rite");
+        const hari = num("at_hari");
+        pendapatan = num("at_tarif") * rite * hari;
+        hpp = (num("at_jalan") * rite * hari) + num("at_maint");
+        opex = num("at_opex");
+      } else if (j === "angkutan_cpo") {
+        const rite = num("cp_rite");
+        const hari = num("cp_hari");
+        pendapatan = num("cp_tarif") * num("cp_ton") * 1000 * rite * hari;
+        hpp = (num("cp_jalan") * rite * hari * num("cp_supir")) + num("cp_maint");
+        opex = num("cp_opex");
+      } else if (j === "rental") {
+        pendapatan = num("rn_harga");
+        hpp = num("rn_maint") + num("rn_stnk");
+        opex = 0;
+      } else if (j === "peternakan") {
+        const hari = num("pt_hari");
+        pendapatan = (num("pt_hAyam") * num("pt_jAyam") * hari) + (num("pt_hKot") * num("pt_jKot") * hari);
+        hpp = (num("pt_pakan") * hari) + num("pt_vaksin") + num("pt_listrik") + num("pt_modal");
+        opex = num("pt_upah") * num("pt_org");
+      } else if (j === "perikanan") {
+        pendapatan = (num("pk_h1") * num("pk_j1")) + (num("pk_h2") * num("pk_j2")) + (num("pk_h3") * num("pk_j3"));
+        hpp = (num("pk_pakan") * num("pk_j3")) + num("pk_vaksin") + num("pk_listrik");
+        opex = num("pk_upah") * num("pk_org");
+      } else if (j === "kost") {
+        pendapatan = num("ks_harga") * num("ks_kamar");
+        hpp = num("ks_modal") + num("ks_rawat") + num("ks_pajak");
+        opex = num("ks_util") + num("ks_jaga") + num("ks_aman");
+      }
+
+      const laba = pendapatan - hpp - opex;
+      const persenLaba = pendapatan > 0 ? (laba / pendapatan) * 100 : 0;
+
+      const cicilan = num("totalAngsuran");
+      const dsr = laba > 0 ? (cicilan / laba) * 100 : 0;
+
+      document.getElementById("outPendapatan").textContent = rupiah(pendapatan);
+      document.getElementById("outHpp").textContent = rupiah(hpp);
+      document.getElementById("outOpex").textContent = rupiah(opex);
+      document.getElementById("outLaba").textContent = rupiah(laba);
+      document.getElementById("outPersenLaba").textContent = persen(persenLaba);
+
+      document.getElementById("outDsr").textContent = persen(dsr);
+      document.getElementById("outDsrKet").textContent =
+        laba > 0
+          ? `Cicilan ${rupiah(cicilan)} ÷ Laba Operasional ${rupiah(laba)}`
+          : "Laba operasional ≤ Rp 0, DSR tidak dapat dihitung positif.";
+
+      document.getElementById("hasilOmzetBox").style.display = "block";
+    }
+
+    function resetOmzet() {
+      renderFormUsaha();
+      const ang = document.getElementById("totalAngsuran");
+      if (ang) ang.value = "";
+    }
+
+    function hitungHariOtomatis() {
+      const pStr = document.getElementById("tglPpd").value;
+      const tStr = document.getElementById("tglJthTempo").value;
+      if (!pStr || !tStr) return;
+
+      const pDate = new Date(pStr + "T00:00:00");
+      const tDate = new Date(tStr + "T00:00:00");
+      const diffDays = Math.round((pDate - tDate) / (1000 * 60 * 60 * 24)) + 1;
+      document.getElementById("b3Hari").value = diffDays;
+    }
+
+    function hitungPelunasan() {
+      const b1 = num("b1Os");
+      const b2 = num("b2Rate");
+      const b3 = num("b3Hari");
+      const b4 = num("b4Penalty");
+
+      const estimasi = b1 * (1 + (b2 / 100) * b3 / 360) + b4;
+
+      document.getElementById("outPelunasan").textContent = rupiah(estimasi);
+      document.getElementById("outPelunasanKet").textContent =
+        `Pokok ${rupiah(b1)} × (1 + (${b2}% × ${b3} / 360)) + Penalty ${rupiah(b4)}`;
+      document.getElementById("hasilPelunasanBox").style.display = "block";
+    }
+
+    function resetPelunasan() {
+      ["b1Os", "b2Rate", "b3Hari", "b4Penalty", "tglPpd", "tglJthTempo"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      document.getElementById("hasilPelunasanBox").style.display = "none";
+    }
+  </script>
+</body>
+</html>
