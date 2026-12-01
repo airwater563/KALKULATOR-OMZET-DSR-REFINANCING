@@ -247,7 +247,6 @@
       </div>
 
       <div class="summary-wrap" id="hasilOmzetWrap">
-        <!-- HANYA BAGIAN INI YANG DI-DOWNLOAD -->
         <div class="summary-card" id="kartuRingkasanSaja">
           <div class="section-title" style="margin-top:0;">Ringkasan Keuangan Usaha / Bulan</div>
           <div class="row-stat"><span>Pendapatan (Omzet)</span><strong class="highlight-omzet" id="outPendapatan">Rp 0</strong></div>
@@ -515,6 +514,7 @@
       let pendapatan = 0;
       let hpp = 0;
       let opex = 0;
+      let laba = 0;
       let hppLines = [];
 
       if (j === "kaki_lima") {
@@ -522,31 +522,41 @@
         pendapatan = num("kl_harga") * num("kl_jual") * hari;
         hpp = (num("kl_hpp1") + num("kl_hpp2") + num("kl_hpp3")) * hari;
         opex = (num("kl_opex1") + num("kl_opex2")) * hari;
+        laba = pendapatan - hpp - opex;
       } else if (j === "eceran") {
         pendapatan = num("ec_jual") * num("ec_hari");
         hpp = num("ec_hpp1") + num("ec_hpp2");
         opex = num("ec_opex1") + num("ec_opex2") + num("ec_opex3");
+        laba = pendapatan - hpp - opex;
       } else if (j === "makanan") {
         const hari = num("mk_hari");
         pendapatan = num("mk_harga") * num("mk_jual") * hari;
         hpp = (num("mk_hpp1") + num("mk_hpp2") + num("mk_hpp3") + num("mk_hpp4")) * hari;
         opex = num("mk_opex1") * hari;
+        laba = pendapatan - hpp - opex;
       } else if (j === "konstruksi") {
         const bln = num("kn_bulan");
         pendapatan = bln > 0 ? num("kn_spk") / bln : 0;
         hpp = (num("kn_bahan") * 25) + num("kn_sewa");
         opex = num("kn_upah") * num("kn_org");
+        laba = pendapatan - hpp - opex;
       } else if (j === "angkutan_tanah") {
         const rite = num("at_rite");
         const hari = num("at_hari");
-        const hppJalan = num("at_jalan") * rite * hari;
-        const hppMaint = num("at_maint");
-        pendapatan = num("at_tarif") * rite * hari;
-        hpp = hppJalan;
-        opex = num("at_opex");
+        const e77 = num("at_tarif") * rite * hari;          // Pendapatan (E77)
+        const e83 = num("at_jalan") * rite * hari;          // Total HPP / Uang jalan (E83)
+        const e85 = num("at_maint");                        // Maintenance Unit (E85)
+        const e87 = num("at_opex");                         // Opex (E87)
+        const sumE83toE88 = e83 + e85 + e87;                // SUM(E83:E88)
+        const e89 = e77 - sumE83toE88;                      // =E77-SUM(E83:E88)
+
+        pendapatan = e77;
+        hpp = e83;
+        opex = e87;
+        laba = e89;
         hppLines = [
-          `• Uang Jalan: ${rupiah(hppJalan)}`,
-          `• Maintenance Unit: ${rupiah(hppMaint)}`
+          `• Uang Jalan: ${rupiah(e83)}`,
+          `• Maintenance Unit: ${rupiah(e85)}`
         ];
       } else if (j === "angkutan_cpo") {
         const rite = num("cp_rite");
@@ -556,6 +566,7 @@
         pendapatan = num("cp_tarif") * num("cp_ton") * 1000 * rite * hari;
         hpp = hppJalan;
         opex = num("cp_opex");
+        laba = pendapatan - hpp - hppMaint - opex;
         hppLines = [
           `• Uang Jalan (${num("cp_supir")} supir): ${rupiah(hppJalan)}`,
           `• Maintenance Unit: ${rupiah(hppMaint)}`
@@ -564,15 +575,18 @@
         pendapatan = num("rn_harga");
         hpp = num("rn_maint") + num("rn_stnk");
         opex = 0;
+        laba = pendapatan - hpp - opex;
       } else if (j === "peternakan") {
         const hari = num("pt_hari");
         pendapatan = (num("pt_hAyam") * num("pt_jAyam") * hari) + (num("pt_hKot") * num("pt_jKot") * hari);
         hpp = (num("pt_pakan") * hari) + num("pt_vaksin") + num("pt_listrik") + num("pt_modal");
         opex = num("pt_upah") * num("pt_org");
+        laba = pendapatan - hpp - opex;
       } else if (j === "perikanan") {
         pendapatan = (num("pk_h1") * num("pk_j1")) + (num("pk_h2") * num("pk_j2")) + (num("pk_h3") * num("pk_j3"));
         hpp = (num("pk_pakan") * num("pk_j3")) + num("pk_vaksin") + num("pk_listrik");
         opex = num("pk_upah") * num("pk_org");
+        laba = pendapatan - hpp - opex;
       } else if (j === "kost") {
         pendapatan = num("ks_harga") * num("ks_kamar");
         const modal = num("ks_modal");
@@ -580,6 +594,7 @@
         const pajak = num("ks_pajak");
         hpp = modal + rawat + pajak;
         opex = num("ks_util") + num("ks_jaga") + num("ks_aman");
+        laba = pendapatan - hpp - opex;
         hppLines = [
           `• Modal & Depresiasi: ${rupiah(modal)}`,
           `• Pemeliharaan: ${rupiah(rawat)}`,
@@ -587,7 +602,6 @@
         ];
       }
 
-      const laba = pendapatan - hpp - opex;
       const persenLaba = pendapatan > 0 ? (laba / pendapatan) * 100 : 0;
 
       const cicilan = num("totalAngsuran");
@@ -656,7 +670,6 @@
       const ctx = canvas.getContext("2d");
       ctx.scale(scale, scale);
 
-      // Background kartu persis seperti .summary-card
       ctx.fillStyle = "#f8fafc";
       drawRoundRect(ctx, 0, 0, width, height, 12);
       ctx.fill();
@@ -668,7 +681,6 @@
       const rightX = width - padX;
       let y = 28;
 
-      // Judul "Ringkasan Keuangan Usaha / Bulan" + garis bawah tipis
       ctx.fillStyle = "#1e3a8a";
       ctx.font = "bold 15px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "left";
