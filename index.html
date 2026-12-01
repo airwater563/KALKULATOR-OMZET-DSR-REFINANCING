@@ -161,15 +161,9 @@
     }
     .row-stat:last-child { border-bottom: none; }
     .row-stat strong { font-size: 0.96rem; }
-    .sub-detail {
-      font-size: 0.78rem;
-      color: #475569;
-      padding: 4px 0 8px 10px;
-      border-bottom: 1px dashed #e2e8f0;
-      line-height: 1.45;
-    }
     .highlight-omzet { color: #1d4ed8; font-size: 1.05rem !important; }
     .highlight-laba { color: #15803d; font-size: 1.05rem !important; }
+    .highlight-kuning { color: #ca8a04; font-weight: 700 !important; }
 
     .dsr-box {
       margin-top: 12px;
@@ -235,10 +229,26 @@
       <div id="formUsaha"></div>
 
       <div id="blokDsr" style="display: none;">
-        <div class="section-title">Perhitungan DSR (Debt Service Ratio)</div>
+        <div class="section-title">Perhitungan DSR</div>
+
+        <label for="pendapatanLainnya">Pendapatan Lainnya (Rp)</label>
+        <input type="number" id="pendapatanLainnya" min="0" step="any" placeholder="Contoh: 1500000" />
+        <div class="hint">Otomatis terakumulasi ke Total Pendapatan dan masuk ke rumus DSR.</div>
+
+        <label for="pendapatanPasangan">Pendapatan Pasangan (Rp)</label>
+        <input type="number" id="pendapatanPasangan" min="0" step="any" placeholder="Contoh: 2500000" />
+        <div class="hint">Tidak masuk ke Total Pendapatan usaha, namun masuk ke rumus DSR.</div>
+
+        <label for="angsuranLainnya">Angsuran Lainnya (Rp)</label>
+        <input type="number" id="angsuranLainnya" min="0" step="any" placeholder="Contoh: 1000000" />
+        <div class="hint">Masuk ke perhitungan DSR.</div>
+
         <label for="totalAngsuran">Total Cicilan / Kewajiban Bulanan (Rp)</label>
-        <input type="number" id="totalAngsuran" min="0" placeholder="Contoh: 3500000" />
-        <div class="hint">DSR dihitung dari Total Cicilan ÷ Laba Operasional bulanan usaha.</div>
+        <input type="number" id="totalAngsuran" min="0" step="any" placeholder="Contoh: 3500000" />
+
+        <label for="biayaHidup">Biaya Hidup (Rp)</label>
+        <input type="number" id="biayaHidup" min="0" step="any" placeholder="Contoh: 3000000" />
+        <div class="hint">Sisa Pendapatan = Laba Bersih − Biaya Hidup.</div>
       </div>
 
       <div class="btn-row" id="aksiOmzet" style="display: none;">
@@ -249,12 +259,17 @@
       <div class="summary-wrap" id="hasilOmzetWrap">
         <div class="summary-card" id="kartuRingkasanSaja">
           <div class="section-title" style="margin-top:0;">Ringkasan Keuangan Usaha / Bulan</div>
-          <div class="row-stat"><span>Pendapatan (Omzet)</span><strong class="highlight-omzet" id="outPendapatan">Rp 0</strong></div>
-          <div class="row-stat"><span>Total HPP</span><strong id="outHpp">Rp 0</strong></div>
-          <div class="sub-detail" id="outHppDetail" style="display:none;"></div>
-          <div class="row-stat"><span>Total Opex</span><strong id="outOpex">Rp 0</strong></div>
-          <div class="row-stat"><span>Laba Operasional</span><strong class="highlight-laba" id="outLaba">Rp 0</strong></div>
-          <div class="row-stat"><span>% Laba Operasional</span><strong id="outPersenLaba">0,00%</strong></div>
+          <div class="row-stat"><span>Pendapatan (Omzet)</span><strong class="highlight-kuning" id="outPendapatanOmzet">Rp 0</strong></div>
+          <div class="row-stat"><span>Pendapatan Lainnya</span><strong class="highlight-kuning" id="outPendapatanLainnya">Rp 0</strong></div>
+          <div class="row-stat"><span>Total Pendapatan</span><strong class="highlight-omzet" id="outTotalPendapatan">Rp 0</strong></div>
+          <div class="row-stat"><span>Harga Pokok Penjualan</span><strong class="highlight-kuning" id="outHpp">Rp 0</strong></div>
+          <div class="row-stat"><span>Laba Kotor</span><strong id="outLabaKotor">Rp 0</strong></div>
+          <div class="row-stat"><span>Biaya Operasional</span><strong class="highlight-kuning" id="outOpex">Rp 0</strong></div>
+          <div class="row-stat"><span>Laba Bersih</span><strong class="highlight-laba" id="outLabaBersih">Rp 0</strong></div>
+          <div class="row-stat"><span>Biaya Hidup</span><strong class="highlight-kuning" id="outBiayaHidup">Rp 0</strong></div>
+          <div class="row-stat"><span>Sisa Pendapatan</span><strong id="outSisaPendapatan">Rp 0</strong></div>
+          <div class="row-stat"><span>Pendapatan Pasangan</span><strong class="highlight-kuning" id="outPendapatanPasangan">Rp 0</strong></div>
+          <div class="row-stat"><span>Angsuran Lainnya</span><strong class="highlight-kuning" id="outAngsuranLainnya">Rp 0</strong></div>
         </div>
 
         <div class="dsr-box">
@@ -346,14 +361,22 @@
       btn.classList.add("active");
     }
 
-    function field(id, labelText, placeholder = "", val = "", hintText = "") {
+    function field(id, labelText, placeholder = "", val = "", hintText = "", extraAttrs = "") {
       const vAttr = val !== "" ? `value="${val}"` : "";
       const hHtml = hintText ? `<div class="hint">${hintText}</div>` : "";
       return `
         <label for="${id}">${labelText}</label>
-        <input type="number" id="${id}" step="any" placeholder="${placeholder}" ${vAttr} />
+        <input type="number" id="${id}" step="any" placeholder="${placeholder}" ${vAttr} ${extraAttrs} />
         ${hHtml}
       `;
+    }
+
+    function updatePajakKostOtomatis() {
+      const pendOmzet = num("ks_harga") * num("ks_kamar");
+      const pajakEl = document.getElementById("ks_pajak");
+      if (pajakEl) {
+        pajakEl.value = pendOmzet > 0 ? Math.round(pendOmzet * 0.05) : 0;
+      }
     }
 
     function renderFormUsaha() {
@@ -489,20 +512,23 @@
         `,
         kost: `
           <div class="section-title">Pendapatan</div>
-          ${field("ks_harga", "Harga Sewa (/ kamar)", "1800000")}
-          ${field("ks_kamar", "Rataan Jumlah Kamar Terisi (kamar)", "27")}
+          ${field("ks_harga", "Harga Sewa (/ kamar)", "1800000", "1800000", "", 'oninput="updatePajakKostOtomatis()"')}
+          ${field("ks_kamar", "Rataan Jumlah Kamar Terisi (kamar)", "27", "27", "", 'oninput="updatePajakKostOtomatis()"')}
           <div class="section-title">HPP / Bulan</div>
-          ${field("ks_modal", "Biaya Modal & Depresiasi (/ bulan)", "20000000", "", "Sesuai kolom C180 (contoh: 20.000.000)")}
-          ${field("ks_rawat", "Biaya Pemeliharaan / Maintenance (/ bulan)", "3000000")}
-          ${field("ks_pajak", "Biaya Pajak & Legalitas (5%) (/ bulan)", "2430000", "", "Input manual (contoh: 2.430.000)")}
+          ${field("ks_modal", "Biaya Modal & Depresiasi (/ bulan)", "20000000", "20000000", "Sesuai kolom C180 (contoh: 20.000.000)")}
+          ${field("ks_rawat", "Biaya Pemeliharaan / Maintenance (/ bulan)", "3000000", "3000000")}
+          ${field("ks_pajak", "Biaya Pajak & Legalitas (5%) (/ bulan)", "2430000", "2430000", "Terisi otomatis 5% dari Pendapatan (Omzet)")}
           <div class="section-title">Opex / Bulan</div>
-          ${field("ks_util", "Biaya Utilitas & Dapur (/ bulan)", "6000000")}
-          ${field("ks_jaga", "Biaya / Upah Penjaga Kost (/ bulan)", "3500000")}
-          ${field("ks_aman", "Biaya Keamanan & Lingkungan (/ bulan)", "500000")}
+          ${field("ks_util", "Biaya Utilitas & Dapur (/ bulan)", "6000000", "6000000")}
+          ${field("ks_jaga", "Biaya / Upah Penjaga Kost (/ bulan)", "3500000", "3500000")}
+          ${field("ks_aman", "Biaya Keamanan & Lingkungan (/ bulan)", "500000", "500000")}
         `
       };
 
       box.innerHTML = templates[j] || "";
+      if (j === "kost") {
+        updatePajakKostOtomatis();
+      }
     }
 
     function hitungSemuaOmzetDsr() {
@@ -511,127 +537,118 @@
       if (!j) return;
 
       const namaUsaha = sel.options[sel.selectedIndex].text.replace(/^\d+\.\s*/, "");
-      let pendapatan = 0;
+      let pendapatanOmzet = 0;
       let hpp = 0;
       let opex = 0;
-      let laba = 0;
-      let hppLines = [];
+      let biayaUnitTambahan = 0;
 
       if (j === "kaki_lima") {
         const hari = num("kl_hari");
-        pendapatan = num("kl_harga") * num("kl_jual") * hari;
+        pendapatanOmzet = num("kl_harga") * num("kl_jual") * hari;
         hpp = (num("kl_hpp1") + num("kl_hpp2") + num("kl_hpp3")) * hari;
         opex = (num("kl_opex1") + num("kl_opex2")) * hari;
-        laba = pendapatan - hpp - opex;
       } else if (j === "eceran") {
-        pendapatan = num("ec_jual") * num("ec_hari");
+        pendapatanOmzet = num("ec_jual") * num("ec_hari");
         hpp = num("ec_hpp1") + num("ec_hpp2");
         opex = num("ec_opex1") + num("ec_opex2") + num("ec_opex3");
-        laba = pendapatan - hpp - opex;
       } else if (j === "makanan") {
         const hari = num("mk_hari");
-        pendapatan = num("mk_harga") * num("mk_jual") * hari;
+        pendapatanOmzet = num("mk_harga") * num("mk_jual") * hari;
         hpp = (num("mk_hpp1") + num("mk_hpp2") + num("mk_hpp3") + num("mk_hpp4")) * hari;
         opex = num("mk_opex1") * hari;
-        laba = pendapatan - hpp - opex;
       } else if (j === "konstruksi") {
         const bln = num("kn_bulan");
-        pendapatan = bln > 0 ? num("kn_spk") / bln : 0;
+        pendapatanOmzet = bln > 0 ? num("kn_spk") / bln : 0;
         hpp = (num("kn_bahan") * 25) + num("kn_sewa");
         opex = num("kn_upah") * num("kn_org");
-        laba = pendapatan - hpp - opex;
       } else if (j === "angkutan_tanah") {
         const rite = num("at_rite");
         const hari = num("at_hari");
-        const hppJalan = num("at_jalan") * rite * hari;
-        const hppMaint = num("at_maint");
-        pendapatan = num("at_tarif") * rite * hari;
-        hpp = hppJalan;
+        pendapatanOmzet = num("at_tarif") * rite * hari;
+        hpp = num("at_jalan") * rite * hari;
+        biayaUnitTambahan = num("at_maint");
         opex = num("at_opex");
-        laba = pendapatan - (hppJalan + hppMaint + opex);
-        hppLines = [
-          `• Uang Jalan: ${rupiah(hppJalan)}`,
-          `• Maintenance Unit: ${rupiah(hppMaint)}`
-        ];
       } else if (j === "angkutan_cpo") {
         const rite = num("cp_rite");
         const hari = num("cp_hari");
-        const hppJalan = num("cp_jalan") * rite * hari * num("cp_supir");
-        const hppMaint = num("cp_maint");
-        pendapatan = num("cp_tarif") * num("cp_ton") * 1000 * rite * hari;
-        hpp = hppJalan;
+        pendapatanOmzet = num("cp_tarif") * num("cp_ton") * 1000 * rite * hari;
+        hpp = num("cp_jalan") * rite * hari * num("cp_supir");
+        biayaUnitTambahan = num("cp_maint");
         opex = num("cp_opex");
-        laba = pendapatan - (hppJalan + hppMaint + opex);
-        hppLines = [
-          `• Uang Jalan (${num("cp_supir")} supir): ${rupiah(hppJalan)}`,
-          `• Maintenance Unit: ${rupiah(hppMaint)}`
-        ];
       } else if (j === "rental") {
-        pendapatan = num("rn_harga");
+        pendapatanOmzet = num("rn_harga");
         hpp = num("rn_maint") + num("rn_stnk");
         opex = 0;
-        laba = pendapatan - hpp - opex;
       } else if (j === "peternakan") {
         const hari = num("pt_hari");
-        pendapatan = (num("pt_hAyam") * num("pt_jAyam") * hari) + (num("pt_hKot") * num("pt_jKot") * hari);
+        pendapatanOmzet = (num("pt_hAyam") * num("pt_jAyam") * hari) + (num("pt_hKot") * num("pt_jKot") * hari);
         hpp = (num("pt_pakan") * hari) + num("pt_vaksin") + num("pt_listrik") + num("pt_modal");
         opex = num("pt_upah") * num("pt_org");
-        laba = pendapatan - hpp - opex;
       } else if (j === "perikanan") {
-        pendapatan = (num("pk_h1") * num("pk_j1")) + (num("pk_h2") * num("pk_j2")) + (num("pk_h3") * num("pk_j3"));
+        pendapatanOmzet = (num("pk_h1") * num("pk_j1")) + (num("pk_h2") * num("pk_j2")) + (num("pk_h3") * num("pk_j3"));
         hpp = (num("pk_pakan") * num("pk_j3")) + num("pk_vaksin") + num("pk_listrik");
         opex = num("pk_upah") * num("pk_org");
-        laba = pendapatan - hpp - opex;
       } else if (j === "kost") {
-        pendapatan = num("ks_harga") * num("ks_kamar");
-        const modal = num("ks_modal");
-        const rawat = num("ks_rawat");
-        const pajak = num("ks_pajak");
-        hpp = modal + rawat + pajak;
+        pendapatanOmzet = num("ks_harga") * num("ks_kamar");
+        const pajakOtomatis = Math.round(pendapatanOmzet * 0.05);
+        const pajakEl = document.getElementById("ks_pajak");
+        if (pajakEl) pajakEl.value = pajakOtomatis;
+        hpp = num("ks_modal") + num("ks_rawat") + pajakOtomatis;
         opex = num("ks_util") + num("ks_jaga") + num("ks_aman");
-        laba = pendapatan - hpp - opex;
-        hppLines = [
-          `• Modal & Depresiasi: ${rupiah(modal)}`,
-          `• Pemeliharaan: ${rupiah(rawat)}`,
-          `• Pajak & Legalitas (5%): ${rupiah(pajak)}`
-        ];
       }
 
-      const persenLaba = pendapatan > 0 ? (laba / pendapatan) * 100 : 0;
+      const pendapatanLainnya = num("pendapatanLainnya");
+      const totalPendapatan = pendapatanOmzet + pendapatanLainnya;
+
+      const labaKotor = totalPendapatan - hpp - biayaUnitTambahan;
+      const labaBersih = labaKotor - opex;
+
+      const biayaHidup = num("biayaHidup");
+      const sisaPendapatan = labaBersih - biayaHidup;
+      const pendapatanPasangan = num("pendapatanPasangan");
+      const angsuranLainnya = num("angsuranLainnya");
 
       const cicilan = num("totalAngsuran");
-      const dsr = laba > 0 ? (cicilan / laba) * 100 : 0;
-      const dsrKet = laba > 0
-        ? `Cicilan ${rupiah(cicilan)} ÷ Laba Operasional ${rupiah(laba)}`
-        : "Laba operasional ≤ Rp 0, DSR tidak dapat dihitung positif.";
+      const totalKewajiban = cicilan + angsuranLainnya;
+      const pembagiDsr = sisaPendapatan + pendapatanPasangan;
+      const dsr = pembagiDsr > 0 ? (totalKewajiban / pembagiDsr) * 100 : 0;
 
-      document.getElementById("outPendapatan").textContent = rupiah(pendapatan);
+      const dsrKet = pembagiDsr > 0
+        ? `Total Kewajiban ${rupiah(totalKewajiban)} ÷ (Sisa Pendapatan ${rupiah(sisaPendapatan)} + Pend. Pasangan ${rupiah(pendapatanPasangan)})`
+        : "Kapasitas DSR ≤ Rp 0, DSR tidak dapat dihitung positif.";
+
+      document.getElementById("outPendapatanOmzet").textContent = rupiah(pendapatanOmzet);
+      document.getElementById("outPendapatanLainnya").textContent = rupiah(pendapatanLainnya);
+      document.getElementById("outTotalPendapatan").textContent = rupiah(totalPendapatan);
       document.getElementById("outHpp").textContent = rupiah(hpp);
-
-      const detailEl = document.getElementById("outHppDetail");
-      if (hppLines.length > 0) {
-        detailEl.innerHTML = hppLines.join("<br>");
-        detailEl.style.display = "block";
-      } else {
-        detailEl.style.display = "none";
-      }
-
+      document.getElementById("outLabaKotor").textContent = rupiah(labaKotor);
       document.getElementById("outOpex").textContent = rupiah(opex);
-      document.getElementById("outLaba").textContent = rupiah(laba);
-      document.getElementById("outPersenLaba").textContent = persen(persenLaba);
+      document.getElementById("outLabaBersih").textContent = rupiah(labaBersih);
+      document.getElementById("outBiayaHidup").textContent = rupiah(biayaHidup);
+      document.getElementById("outSisaPendapatan").textContent = rupiah(sisaPendapatan);
+      document.getElementById("outPendapatanPasangan").textContent = rupiah(pendapatanPasangan);
+      document.getElementById("outAngsuranLainnya").textContent = rupiah(angsuranLainnya);
 
       document.getElementById("outDsr").textContent = persen(dsr);
       document.getElementById("outDsrKet").textContent = dsrKet;
 
+      const kuningHex = "#eab308";
       ringkasanTerakhir = {
         kodeUsaha: j,
         namaUsaha,
-        pendapatan: rupiah(pendapatan),
-        hpp: rupiah(hpp),
-        hppLines,
-        opex: rupiah(opex),
-        laba: rupiah(laba),
-        persenLaba: persen(persenLaba)
+        rows: [
+          { label: "Pendapatan (Omzet)", val: rupiah(pendapatanOmzet), color: kuningHex, bold: true },
+          { label: "Pendapatan Lainnya", val: rupiah(pendapatanLainnya), color: kuningHex, bold: true },
+          { label: "Total Pendapatan", val: rupiah(totalPendapatan), color: "#1d4ed8", bold: true },
+          { label: "Harga Pokok Penjualan", val: rupiah(hpp), color: kuningHex, bold: true },
+          { label: "Laba Kotor", val: rupiah(labaKotor), color: "#0f172a", bold: true },
+          { label: "Biaya Operasional", val: rupiah(opex), color: kuningHex, bold: true },
+          { label: "Laba Bersih", val: rupiah(labaBersih), color: "#15803d", bold: true },
+          { label: "Biaya Hidup", val: rupiah(biayaHidup), color: kuningHex, bold: true },
+          { label: "Sisa Pendapatan", val: rupiah(sisaPendapatan), color: "#0f172a", bold: true },
+          { label: "Pendapatan Pasangan", val: rupiah(pendapatanPasangan), color: kuningHex, bold: true },
+          { label: "Angsuran Lainnya", val: rupiah(angsuranLainnya), color: kuningHex, bold: true }
+        ]
       };
 
       document.getElementById("hasilOmzetWrap").style.display = "block";
@@ -656,8 +673,8 @@
       const d = ringkasanTerakhir;
       const scale = 2;
       const width = 560;
-      const extraHppHeight = d.hppLines.length > 0 ? (d.hppLines.length * 20 + 8) : 0;
-      const height = 278 + extraHppHeight;
+      const rowHeight = 47;
+      const height = 66 + (d.rows.length * rowHeight);
 
       const canvas = document.createElement("canvas");
       canvas.width = width * scale;
@@ -688,58 +705,34 @@
       ctx.moveTo(padX, y);
       ctx.lineTo(rightX, y);
       ctx.stroke();
-      y += 28;
+      y += 27;
 
-      function drawDashedDivider() {
-        y += 8;
-        ctx.save();
-        ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = "#e2e8f0";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(padX, y);
-        ctx.lineTo(rightX, y);
-        ctx.stroke();
-        ctx.restore();
-        y += 25;
-      }
-
-      function drawStatRow(label, value, valColor) {
+      d.rows.forEach((r, idx) => {
         ctx.fillStyle = "#0f172a";
-        ctx.font = "400 15px system-ui, -apple-system, sans-serif";
+        ctx.font = "400 14.5px system-ui, -apple-system, sans-serif";
         ctx.textAlign = "left";
-        ctx.fillText(label, padX, y);
+        ctx.fillText(r.label, padX, y);
 
-        ctx.fillStyle = valColor;
-        ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
+        ctx.fillStyle = r.color;
+        ctx.font = `${r.bold ? "bold" : "600"} 15.5px system-ui, -apple-system, sans-serif`;
         ctx.textAlign = "right";
-        ctx.fillText(value, rightX, y);
+        ctx.fillText(r.val, rightX, y);
         ctx.textAlign = "left";
-      }
 
-      drawStatRow("Pendapatan (Omzet)", d.pendapatan, "#1d4ed8");
-      drawDashedDivider();
-
-      drawStatRow("Total HPP", d.hpp, "#0f172a");
-
-      if (d.hppLines.length > 0) {
-        y += 18;
-        ctx.fillStyle = "#475569";
-        ctx.font = "400 12.5px system-ui, -apple-system, sans-serif";
-        d.hppLines.forEach((line, idx) => {
-          ctx.fillText(line, padX + 10, y + (idx * 20));
-        });
-        y += (d.hppLines.length - 1) * 20;
-      }
-      drawDashedDivider();
-
-      drawStatRow("Total Opex", d.opex, "#0f172a");
-      drawDashedDivider();
-
-      drawStatRow("Laba Operasional", d.laba, "#15803d");
-      drawDashedDivider();
-
-      drawStatRow("% Laba Operasional", d.persenLaba, "#0f172a");
+        if (idx < d.rows.length - 1) {
+          y += 11;
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padX, y);
+          ctx.lineTo(rightX, y);
+          ctx.stroke();
+          ctx.restore();
+          y += 36;
+        }
+      });
 
       const link = document.createElement("a");
       const fileSlug = d.kodeUsaha.replace(/[^a-z0-9]/gi, "_");
@@ -752,8 +745,10 @@
 
     function resetOmzet() {
       renderFormUsaha();
-      const ang = document.getElementById("totalAngsuran");
-      if (ang) ang.value = "";
+      ["pendapatanLainnya", "pendapatanPasangan", "angsuranLainnya", "totalAngsuran", "biayaHidup"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
     }
 
     function hitungHariOtomatis() {
