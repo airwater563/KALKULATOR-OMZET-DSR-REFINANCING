@@ -69,7 +69,7 @@
     .hint {
       font-size: 0.76rem;
       color: #64748b;
-      margin: -2px 0 10px;
+      margin: -4px 0 10px;
     }
     select, input {
       width: 100%;
@@ -309,11 +309,13 @@
       btn.classList.add("active");
     }
 
-    function field(id, labelText, placeholder = "", val = "") {
+    function field(id, labelText, placeholder = "", val = "", hintText = "") {
       const vAttr = val !== "" ? `value="${val}"` : "";
+      const hHtml = hintText ? `<div class="hint">${hintText}</div>` : "";
       return `
         <label for="${id}">${labelText}</label>
         <input type="number" id="${id}" step="any" placeholder="${placeholder}" ${vAttr} />
+        ${hHtml}
       `;
     }
 
@@ -385,26 +387,28 @@
           ${field("kn_org", "Jumlah Karyawan (Orang)", "3")}
         `,
         angkutan_tanah: `
-          <div class="section-title">Pendapatan</div>
-          ${field("at_tarif", "Tarif Angkut / Rite (Rp)", "1000000")}
-          ${field("at_rite", "Jumlah Ritase / Hari", "2")}
-          ${field("at_hari", "Jumlah Hari Kerja / Bulan", "25", "25")}
-          <div class="section-title">HPP & Opex</div>
-          ${field("at_jalan", "Uang Jalan (Supir + BBM) / Rite (Rp)", "600000")}
-          ${field("at_maint", "Maintenance Unit / Bulan (Rp)", "3000000")}
-          ${field("at_opex", "Opex (Listrik, Air dll) / Bulan (Rp)", "5000000")}
+          <div class="section-title">Pendapatan (Asumsi 1 Unit Truck)</div>
+          ${field("at_tarif", "Tarif Angkut (/ rite)", "1000000")}
+          ${field("at_rite", "Jumlah Ritase (rite / hari)", "2")}
+          ${field("at_hari", "Jumlah Hari Kerja (hari)", "25", "25")}
+          <div class="section-title">HPP</div>
+          ${field("at_jalan", "Uang Jalan [Supir + BBM] (/ rite)", "600000", "", "Otomatis dikalikan Jumlah Ritase × Jumlah Hari Kerja")}
+          ${field("at_maint", "Maintenance Unit (/ bulan)", "3000000", "", "Perawatan, ganti ban, oli, STNK, KIR")}
+          <div class="section-title">Opex</div>
+          ${field("at_opex", "Listrik, Air dll (/ bulan)", "5000000")}
         `,
         angkutan_cpo: `
-          <div class="section-title">Pendapatan</div>
-          ${field("cp_tarif", "Tarif Angkut / kg (Rp)", "200")}
-          ${field("cp_ton", "Kapasitas Tangki (Ton/Hari)", "40")}
-          ${field("cp_rite", "Jumlah Ritase / Hari", "1")}
-          ${field("cp_hari", "Jumlah Hari Kerja / Bulan", "25", "25")}
-          <div class="section-title">HPP & Opex</div>
-          ${field("cp_jalan", "Uang Jalan / Rite / Supir (Rp)", "3000000")}
-          ${field("cp_supir", "Jumlah Supir (Orang)", "2")}
-          ${field("cp_maint", "Maintenance Unit / Bulan (Rp)", "3000000")}
-          ${field("cp_opex", "Opex (Listrik, Air dll) / Bulan (Rp)", "5000000")}
+          <div class="section-title">Pendapatan (Asumsi 1 Unit Truck)</div>
+          ${field("cp_tarif", "Tarif Angkut (/ kg)", "200")}
+          ${field("cp_rite", "Jumlah Ritase (rite / hari)", "1")}
+          ${field("cp_hari", "Jumlah Hari Kerja (hari)", "25", "25")}
+          ${field("cp_ton", "Kapasitas Tangki (Ton / hari)", "40")}
+          <div class="section-title">HPP</div>
+          ${field("cp_jalan", "Uang Jalan [Supir + BBM] (/ bulan)", "3000000", "", "Otomatis dikalikan Ritase × Hari Kerja × Jumlah Supir")}
+          ${field("cp_supir", "Jumlah Supir (orang)", "2")}
+          ${field("cp_maint", "Maintenance Unit (/ bulan)", "3000000", "", "Perawatan, ganti ban, oli, STNK, KIR")}
+          <div class="section-title">Opex</div>
+          ${field("cp_opex", "Listrik, Air dll (/ bulan)", "5000000")}
         `,
         rental: `
           <div class="section-title">Pendapatan</div>
@@ -447,16 +451,16 @@
         `,
         kost: `
           <div class="section-title">Pendapatan</div>
-          ${field("ks_harga", "Harga Sewa / Kamar (Rp)", "1800000")}
-          ${field("ks_kamar", "Rataan Jumlah Kamar Terisi", "27")}
+          ${field("ks_harga", "Harga Sewa (/ kamar)", "1800000")}
+          ${field("ks_kamar", "Rataan Jumlah Kamar Terisi (kamar)", "27")}
           <div class="section-title">HPP / Bulan</div>
-          ${field("ks_modal", "Biaya Modal & Depresiasi / Bulan (Rp)", "25000000")}
-          ${field("ks_rawat", "Biaya Pemeliharaan / Bulan (Rp)", "3000000")}
-          ${field("ks_pajak", "Biaya Pajak & Legalitas / Bulan (Rp)", "2430000")}
+          ${field("ks_modal", "Biaya Modal & Depresiasi (/ bulan)", "25000000", "", "Masukkan total bulanan (di contoh Excel E180: 25.000.000)")}
+          ${field("ks_rawat", "Biaya Pemeliharaan / Maintenance (/ bulan)", "3000000")}
+          <div class="hint">Biaya Pajak & Legalitas (5%) dihitung otomatis sebesar 5% dari Pendapatan bulanan.</div>
           <div class="section-title">Opex / Bulan</div>
-          ${field("ks_util", "Biaya Utilitas & Dapur / Bulan (Rp)", "6000000")}
-          ${field("ks_jaga", "Biaya / Upah Penjaga Kost / Bulan (Rp)", "3500000")}
-          ${field("ks_aman", "Biaya Keamanan & Lingkungan / Bulan (Rp)", "500000")}
+          ${field("ks_util", "Biaya Utilitas & Dapur (/ bulan)", "6000000")}
+          ${field("ks_jaga", "Biaya / Upah Penjaga Kost (/ bulan)", "3500000")}
+          ${field("ks_aman", "Biaya Keamanan & Lingkungan (/ bulan)", "500000")}
         `
       };
 
@@ -517,7 +521,8 @@
         opex = num("pk_upah") * num("pk_org");
       } else if (j === "kost") {
         pendapatan = num("ks_harga") * num("ks_kamar");
-        hpp = num("ks_modal") + num("ks_rawat") + num("ks_pajak");
+        const pajak5Persen = pendapatan * 0.05;
+        hpp = num("ks_modal") + num("ks_rawat") + pajak5Persen;
         opex = num("ks_util") + num("ks_jaga") + num("ks_aman");
       }
 
