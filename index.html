@@ -121,14 +121,35 @@
       font-weight: 600;
       cursor: pointer;
     }
+    button.btn-download {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    button.btn-download:active {
+      background: #15803d;
+    }
 
-    .summary-card {
+    .summary-wrap {
       margin-top: 16px;
+      display: none;
+    }
+    .summary-card {
       border: 1px solid #bfdbfe;
       background: #f8fafc;
       border-radius: 12px;
       padding: 14px;
-      display: none;
     }
     .row-stat {
       display: flex;
@@ -225,20 +246,27 @@
         <button type="button" class="btn-reset" onclick="resetOmzet()">Reset</button>
       </div>
 
-      <div class="summary-card" id="hasilOmzetBox">
-        <div class="section-title" style="margin-top:0;">Ringkasan Keuangan Usaha / Bulan</div>
-        <div class="row-stat"><span>Pendapatan (Omzet)</span><strong class="highlight-omzet" id="outPendapatan">Rp 0</strong></div>
-        <div class="row-stat"><span>Total HPP</span><strong id="outHpp">Rp 0</strong></div>
-        <div class="sub-detail" id="outHppDetail" style="display:none;"></div>
-        <div class="row-stat"><span>Total Opex</span><strong id="outOpex">Rp 0</strong></div>
-        <div class="row-stat"><span>Laba Operasional</span><strong class="highlight-laba" id="outLaba">Rp 0</strong></div>
-        <div class="row-stat"><span>% Laba Operasional</span><strong id="outPersenLaba">0,00%</strong></div>
+      <div class="summary-wrap" id="hasilOmzetWrap">
+        <!-- HANYA BAGIAN INI YANG DI-DOWNLOAD -->
+        <div class="summary-card" id="kartuRingkasanSaja">
+          <div class="section-title" style="margin-top:0;">Ringkasan Keuangan Usaha / Bulan</div>
+          <div class="row-stat"><span>Pendapatan (Omzet)</span><strong class="highlight-omzet" id="outPendapatan">Rp 0</strong></div>
+          <div class="row-stat"><span>Total HPP</span><strong id="outHpp">Rp 0</strong></div>
+          <div class="sub-detail" id="outHppDetail" style="display:none;"></div>
+          <div class="row-stat"><span>Total Opex</span><strong id="outOpex">Rp 0</strong></div>
+          <div class="row-stat"><span>Laba Operasional</span><strong class="highlight-laba" id="outLaba">Rp 0</strong></div>
+          <div class="row-stat"><span>% Laba Operasional</span><strong id="outPersenLaba">0,00%</strong></div>
+        </div>
 
         <div class="dsr-box">
           <div style="font-size:0.84rem; font-weight:700; color:#1e3a8a;">Estimasi DSR</div>
           <div class="dsr-val" id="outDsr">0,00%</div>
           <div class="dsr-sub" id="outDsrKet"></div>
         </div>
+
+        <button type="button" class="btn-download" onclick="downloadGambarRingkasan()">
+          <span>📥 Download Gambar Ringkasan</span>
+        </button>
       </div>
     </section>
 
@@ -290,6 +318,8 @@
   </div>
 
   <script>
+    let ringkasanTerakhir = null;
+
     function num(id) {
       const el = document.getElementById(id);
       if (!el) return 0;
@@ -332,7 +362,8 @@
       const box = document.getElementById("formUsaha");
       const blokDsr = document.getElementById("blokDsr");
       const aksi = document.getElementById("aksiOmzet");
-      document.getElementById("hasilOmzetBox").style.display = "none";
+      document.getElementById("hasilOmzetWrap").style.display = "none";
+      ringkasanTerakhir = null;
 
       if (!j) {
         box.innerHTML = "";
@@ -400,7 +431,7 @@
           ${field("at_rite", "Jumlah Ritase (rite / hari)", "2")}
           ${field("at_hari", "Jumlah Hari Kerja (hari)", "25", "25")}
           <div class="section-title">HPP</div>
-          ${field("at_jalan", "Uang Jalan [Supir + BBM] (/ rite)", "600000", "", "Total = Uang jalan × Ritase × Hari kerja")}
+          ${field("at_jalan", "Uang Jalan [Supir + BBM] (/ rite)", "600000", "", "Total HPP = Uang jalan × Ritase × Hari kerja")}
           ${field("at_maint", "Maintenance Unit (/ bulan)", "3000000", "", "Perawatan, ganti ban, oli, STNK, KIR")}
           <div class="section-title">Opex</div>
           ${field("at_opex", "Listrik, Air dll (/ bulan)", "5000000")}
@@ -412,7 +443,7 @@
           ${field("cp_hari", "Jumlah Hari Kerja (hari)", "25", "25")}
           ${field("cp_ton", "Kapasitas Tangki (Ton / hari)", "40")}
           <div class="section-title">HPP</div>
-          ${field("cp_jalan", "Uang Jalan [Supir + BBM] (/ bulan)", "3000000", "", "Total = Uang jalan × Ritase × Hari kerja × Jumlah Supir")}
+          ${field("cp_jalan", "Uang Jalan [Supir + BBM] (/ bulan)", "3000000", "", "Total HPP = Uang jalan × Ritase × Hari kerja × Jumlah Supir")}
           ${field("cp_supir", "Jumlah Supir (orang)", "2")}
           ${field("cp_maint", "Maintenance Unit (/ bulan)", "3000000", "", "Perawatan, ganti ban, oli, STNK, KIR")}
           <div class="section-title">Opex</div>
@@ -476,13 +507,15 @@
     }
 
     function hitungSemuaOmzetDsr() {
-      const j = document.getElementById("jenisUsaha").value;
+      const sel = document.getElementById("jenisUsaha");
+      const j = sel.value;
       if (!j) return;
 
+      const namaUsaha = sel.options[sel.selectedIndex].text.replace(/^\d+\.\s*/, "");
       let pendapatan = 0;
       let hpp = 0;
       let opex = 0;
-      let hppDetailText = "";
+      let hppLines = [];
 
       if (j === "kaki_lima") {
         const hari = num("kl_hari");
@@ -509,18 +542,24 @@
         const hppJalan = num("at_jalan") * rite * hari;
         const hppMaint = num("at_maint");
         pendapatan = num("at_tarif") * rite * hari;
-        hpp = hppJalan + hppMaint;
+        hpp = hppJalan;
         opex = num("at_opex");
-        hppDetailText = `• Uang Jalan: ${rupiah(hppJalan)}<br>• Maintenance Unit: ${rupiah(hppMaint)}`;
+        hppLines = [
+          `• Uang Jalan: ${rupiah(hppJalan)}`,
+          `• Maintenance Unit: ${rupiah(hppMaint)}`
+        ];
       } else if (j === "angkutan_cpo") {
         const rite = num("cp_rite");
         const hari = num("cp_hari");
         const hppJalan = num("cp_jalan") * rite * hari * num("cp_supir");
         const hppMaint = num("cp_maint");
         pendapatan = num("cp_tarif") * num("cp_ton") * 1000 * rite * hari;
-        hpp = hppJalan + hppMaint;
+        hpp = hppJalan;
         opex = num("cp_opex");
-        hppDetailText = `• Uang Jalan (${num("cp_supir")} supir): ${rupiah(hppJalan)}<br>• Maintenance Unit: ${rupiah(hppMaint)}`;
+        hppLines = [
+          `• Uang Jalan (${num("cp_supir")} supir): ${rupiah(hppJalan)}`,
+          `• Maintenance Unit: ${rupiah(hppMaint)}`
+        ];
       } else if (j === "rental") {
         pendapatan = num("rn_harga");
         hpp = num("rn_maint") + num("rn_stnk");
@@ -541,7 +580,11 @@
         const pajak = num("ks_pajak");
         hpp = modal + rawat + pajak;
         opex = num("ks_util") + num("ks_jaga") + num("ks_aman");
-        hppDetailText = `• Modal & Depresiasi: ${rupiah(modal)}<br>• Pemeliharaan: ${rupiah(rawat)}<br>• Pajak & Legalitas (5%): ${rupiah(pajak)}`;
+        hppLines = [
+          `• Modal & Depresiasi: ${rupiah(modal)}`,
+          `• Pemeliharaan: ${rupiah(rawat)}`,
+          `• Pajak & Legalitas (5%): ${rupiah(pajak)}`
+        ];
       }
 
       const laba = pendapatan - hpp - opex;
@@ -549,13 +592,16 @@
 
       const cicilan = num("totalAngsuran");
       const dsr = laba > 0 ? (cicilan / laba) * 100 : 0;
+      const dsrKet = laba > 0
+        ? `Cicilan ${rupiah(cicilan)} ÷ Laba Operasional ${rupiah(laba)}`
+        : "Laba operasional ≤ Rp 0, DSR tidak dapat dihitung positif.";
 
       document.getElementById("outPendapatan").textContent = rupiah(pendapatan);
       document.getElementById("outHpp").textContent = rupiah(hpp);
 
       const detailEl = document.getElementById("outHppDetail");
-      if (hppDetailText) {
-        detailEl.innerHTML = hppDetailText;
+      if (hppLines.length > 0) {
+        detailEl.innerHTML = hppLines.join("<br>");
         detailEl.style.display = "block";
       } else {
         detailEl.style.display = "none";
@@ -566,12 +612,135 @@
       document.getElementById("outPersenLaba").textContent = persen(persenLaba);
 
       document.getElementById("outDsr").textContent = persen(dsr);
-      document.getElementById("outDsrKet").textContent =
-        laba > 0
-          ? `Cicilan ${rupiah(cicilan)} ÷ Laba Operasional ${rupiah(laba)}`
-          : "Laba operasional ≤ Rp 0, DSR tidak dapat dihitung positif.";
+      document.getElementById("outDsrKet").textContent = dsrKet;
 
-      document.getElementById("hasilOmzetBox").style.display = "block";
+      ringkasanTerakhir = {
+        kodeUsaha: j,
+        namaUsaha,
+        pendapatan: rupiah(pendapatan),
+        hpp: rupiah(hpp),
+        hppLines,
+        opex: rupiah(opex),
+        laba: rupiah(laba),
+        persenLaba: persen(persenLaba)
+      };
+
+      document.getElementById("hasilOmzetWrap").style.display = "block";
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function downloadGambarRingkasan() {
+      if (!ringkasanTerakhir) {
+        hitungSemuaOmzetDsr();
+        if (!ringkasanTerakhir) return;
+      }
+
+      const d = ringkasanTerakhir;
+      const scale = 2;
+      const width = 560;
+      const extraHppHeight = d.hppLines.length > 0 ? (d.hppLines.length * 20 + 8) : 0;
+      const height = 278 + extraHppHeight;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // Background kartu persis seperti .summary-card
+      ctx.fillStyle = "#f8fafc";
+      drawRoundRect(ctx, 0, 0, width, height, 12);
+      ctx.fill();
+      ctx.strokeStyle = "#bfdbfe";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const padX = 16;
+      const rightX = width - padX;
+      let y = 28;
+
+      // Judul "Ringkasan Keuangan Usaha / Bulan" + garis bawah tipis
+      ctx.fillStyle = "#1e3a8a";
+      ctx.font = "bold 15px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("Ringkasan Keuangan Usaha / Bulan", padX, y);
+
+      y += 10;
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padX, y);
+      ctx.lineTo(rightX, y);
+      ctx.stroke();
+      y += 28;
+
+      function drawDashedDivider() {
+        y += 8;
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padX, y);
+        ctx.lineTo(rightX, y);
+        ctx.stroke();
+        ctx.restore();
+        y += 25;
+      }
+
+      function drawStatRow(label, value, valColor) {
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "400 15px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(label, padX, y);
+
+        ctx.fillStyle = valColor;
+        ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(value, rightX, y);
+        ctx.textAlign = "left";
+      }
+
+      drawStatRow("Pendapatan (Omzet)", d.pendapatan, "#1d4ed8");
+      drawDashedDivider();
+
+      drawStatRow("Total HPP", d.hpp, "#0f172a");
+
+      if (d.hppLines.length > 0) {
+        y += 18;
+        ctx.fillStyle = "#475569";
+        ctx.font = "400 12.5px system-ui, -apple-system, sans-serif";
+        d.hppLines.forEach((line, idx) => {
+          ctx.fillText(line, padX + 10, y + (idx * 20));
+        });
+        y += (d.hppLines.length - 1) * 20;
+      }
+      drawDashedDivider();
+
+      drawStatRow("Total Opex", d.opex, "#0f172a");
+      drawDashedDivider();
+
+      drawStatRow("Laba Operasional", d.laba, "#15803d");
+      drawDashedDivider();
+
+      drawStatRow("% Laba Operasional", d.persenLaba, "#0f172a");
+
+      const link = document.createElement("a");
+      const fileSlug = d.kodeUsaha.replace(/[^a-z0-9]/gi, "_");
+      link.download = `ringkasan_${fileSlug}_${Date.now()}.png`;
+      link.href = canvas.toDataURL("image/png");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     }
 
     function resetOmzet() {
