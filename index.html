@@ -140,6 +140,13 @@
     }
     .row-stat:last-child { border-bottom: none; }
     .row-stat strong { font-size: 0.96rem; }
+    .sub-detail {
+      font-size: 0.78rem;
+      color: #475569;
+      padding: 4px 0 8px 10px;
+      border-bottom: 1px dashed #e2e8f0;
+      line-height: 1.45;
+    }
     .highlight-omzet { color: #1d4ed8; font-size: 1.05rem !important; }
     .highlight-laba { color: #15803d; font-size: 1.05rem !important; }
 
@@ -222,6 +229,7 @@
         <div class="section-title" style="margin-top:0;">Ringkasan Keuangan Usaha / Bulan</div>
         <div class="row-stat"><span>Pendapatan (Omzet)</span><strong class="highlight-omzet" id="outPendapatan">Rp 0</strong></div>
         <div class="row-stat"><span>Total HPP</span><strong id="outHpp">Rp 0</strong></div>
+        <div class="sub-detail" id="outHppDetail" style="display:none;"></div>
         <div class="row-stat"><span>Total Opex</span><strong id="outOpex">Rp 0</strong></div>
         <div class="row-stat"><span>Laba Operasional</span><strong class="highlight-laba" id="outLaba">Rp 0</strong></div>
         <div class="row-stat"><span>% Laba Operasional</span><strong id="outPersenLaba">0,00%</strong></div>
@@ -392,7 +400,7 @@
           ${field("at_rite", "Jumlah Ritase (rite / hari)", "2")}
           ${field("at_hari", "Jumlah Hari Kerja (hari)", "25", "25")}
           <div class="section-title">HPP</div>
-          ${field("at_jalan", "Uang Jalan [Supir + BBM] (/ rite)", "600000", "", "Otomatis dikalikan Jumlah Ritase × Jumlah Hari Kerja")}
+          ${field("at_jalan", "Uang Jalan [Supir + BBM] (/ rite)", "600000", "", "Total = Uang jalan × Ritase × Hari kerja")}
           ${field("at_maint", "Maintenance Unit (/ bulan)", "3000000", "", "Perawatan, ganti ban, oli, STNK, KIR")}
           <div class="section-title">Opex</div>
           ${field("at_opex", "Listrik, Air dll (/ bulan)", "5000000")}
@@ -404,7 +412,7 @@
           ${field("cp_hari", "Jumlah Hari Kerja (hari)", "25", "25")}
           ${field("cp_ton", "Kapasitas Tangki (Ton / hari)", "40")}
           <div class="section-title">HPP</div>
-          ${field("cp_jalan", "Uang Jalan [Supir + BBM] (/ bulan)", "3000000", "", "Otomatis dikalikan Ritase × Hari Kerja × Jumlah Supir")}
+          ${field("cp_jalan", "Uang Jalan [Supir + BBM] (/ bulan)", "3000000", "", "Total = Uang jalan × Ritase × Hari kerja × Jumlah Supir")}
           ${field("cp_supir", "Jumlah Supir (orang)", "2")}
           ${field("cp_maint", "Maintenance Unit (/ bulan)", "3000000", "", "Perawatan, ganti ban, oli, STNK, KIR")}
           <div class="section-title">Opex</div>
@@ -454,9 +462,9 @@
           ${field("ks_harga", "Harga Sewa (/ kamar)", "1800000")}
           ${field("ks_kamar", "Rataan Jumlah Kamar Terisi (kamar)", "27")}
           <div class="section-title">HPP / Bulan</div>
-          ${field("ks_modal", "Biaya Modal & Depresiasi (/ bulan)", "25000000", "", "Masukkan total bulanan (di contoh Excel E180: 25.000.000)")}
+          ${field("ks_modal", "Biaya Modal & Depresiasi (/ bulan)", "20000000", "", "Sesuai kolom C180 (contoh: 20.000.000)")}
           ${field("ks_rawat", "Biaya Pemeliharaan / Maintenance (/ bulan)", "3000000")}
-          <div class="hint">Biaya Pajak & Legalitas (5%) dihitung otomatis sebesar 5% dari Pendapatan bulanan.</div>
+          ${field("ks_pajak", "Biaya Pajak & Legalitas (5%) (/ bulan)", "2430000", "", "Input manual (contoh: 2.430.000)")}
           <div class="section-title">Opex / Bulan</div>
           ${field("ks_util", "Biaya Utilitas & Dapur (/ bulan)", "6000000")}
           ${field("ks_jaga", "Biaya / Upah Penjaga Kost (/ bulan)", "3500000")}
@@ -474,6 +482,7 @@
       let pendapatan = 0;
       let hpp = 0;
       let opex = 0;
+      let hppDetailText = "";
 
       if (j === "kaki_lima") {
         const hari = num("kl_hari");
@@ -497,15 +506,21 @@
       } else if (j === "angkutan_tanah") {
         const rite = num("at_rite");
         const hari = num("at_hari");
+        const hppJalan = num("at_jalan") * rite * hari;
+        const hppMaint = num("at_maint");
         pendapatan = num("at_tarif") * rite * hari;
-        hpp = (num("at_jalan") * rite * hari) + num("at_maint");
+        hpp = hppJalan + hppMaint;
         opex = num("at_opex");
+        hppDetailText = `• Uang Jalan: ${rupiah(hppJalan)}<br>• Maintenance Unit: ${rupiah(hppMaint)}`;
       } else if (j === "angkutan_cpo") {
         const rite = num("cp_rite");
         const hari = num("cp_hari");
+        const hppJalan = num("cp_jalan") * rite * hari * num("cp_supir");
+        const hppMaint = num("cp_maint");
         pendapatan = num("cp_tarif") * num("cp_ton") * 1000 * rite * hari;
-        hpp = (num("cp_jalan") * rite * hari * num("cp_supir")) + num("cp_maint");
+        hpp = hppJalan + hppMaint;
         opex = num("cp_opex");
+        hppDetailText = `• Uang Jalan (${num("cp_supir")} supir): ${rupiah(hppJalan)}<br>• Maintenance Unit: ${rupiah(hppMaint)}`;
       } else if (j === "rental") {
         pendapatan = num("rn_harga");
         hpp = num("rn_maint") + num("rn_stnk");
@@ -521,9 +536,12 @@
         opex = num("pk_upah") * num("pk_org");
       } else if (j === "kost") {
         pendapatan = num("ks_harga") * num("ks_kamar");
-        const pajak5Persen = pendapatan * 0.05;
-        hpp = num("ks_modal") + num("ks_rawat") + pajak5Persen;
+        const modal = num("ks_modal");
+        const rawat = num("ks_rawat");
+        const pajak = num("ks_pajak");
+        hpp = modal + rawat + pajak;
         opex = num("ks_util") + num("ks_jaga") + num("ks_aman");
+        hppDetailText = `• Modal & Depresiasi: ${rupiah(modal)}<br>• Pemeliharaan: ${rupiah(rawat)}<br>• Pajak & Legalitas (5%): ${rupiah(pajak)}`;
       }
 
       const laba = pendapatan - hpp - opex;
@@ -534,6 +552,15 @@
 
       document.getElementById("outPendapatan").textContent = rupiah(pendapatan);
       document.getElementById("outHpp").textContent = rupiah(hpp);
+
+      const detailEl = document.getElementById("outHppDetail");
+      if (hppDetailText) {
+        detailEl.innerHTML = hppDetailText;
+        detailEl.style.display = "block";
+      } else {
+        detailEl.style.display = "none";
+      }
+
       document.getElementById("outOpex").textContent = rupiah(opex);
       document.getElementById("outLaba").textContent = rupiah(laba);
       document.getElementById("outPersenLaba").textContent = persen(persenLaba);
