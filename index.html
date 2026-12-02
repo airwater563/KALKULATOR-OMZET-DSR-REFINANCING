@@ -226,32 +226,25 @@
 
     .sync-bar {
       display: flex;
+      justify-content: flex-end;
       gap: 8px;
       flex-wrap: wrap;
       align-items: center;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      padding: 8px 10px;
-      border-radius: 10px;
       margin-bottom: 12px;
     }
-    .sync-bar input {
-      flex: 1;
-      min-width: 210px;
-      margin-bottom: 0;
-      padding: 8px 10px;
-      font-size: 12px;
-    }
     .sync-btn {
-      padding: 8px 12px;
-      font-size: 12px;
+      padding: 9px 14px;
+      font-size: 13px;
       font-weight: 700;
       border-radius: 8px;
       border: none;
-      background: #0f766e;
+      background: #dc2626;
       color: #fff;
       cursor: pointer;
       white-space: nowrap;
+    }
+    .sync-btn:active {
+      background: #b91c1c;
     }
 
     .banner-container {
@@ -746,8 +739,7 @@
       </div>
 
       <div class="sync-bar">
-        <input id="gasUrlInput" type="url" placeholder="URL Web App Apps Script (.../exec)" />
-        <button class="sync-btn" type="button" onclick="syncCatalogFromGas(true)">Sinkronkan Data MRP</button>
+        <button class="sync-btn" type="button" onclick="syncCatalogFromGas(true)">Sinkronkan Data</button>
       </div>
 
       <div id="notice" class="notice">Memeriksa data katalog tersimpan...</div>
@@ -2070,7 +2062,7 @@
       mrpHeader.textContent = selectedYear ? ('Harga OTR (' + selectedYear + ')') : 'Harga OTR';
 
       if (!allRecords.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="empty">Belum ada data katalog tersimpan. Sinkronkan data MRP terlebih dahulu saat online.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">Belum ada data katalog tersimpan. Sinkronkan data terlebih dahulu saat online.</td></tr>';
         return;
       }
 
@@ -2228,8 +2220,11 @@
 
     function syncCatalogFromGas(manualTrigger) {
       const notice = document.getElementById('notice');
-      const inputEl = document.getElementById('gasUrlInput');
-      const rawUrl = String((inputEl && inputEl.value) || DEFAULT_GAS_WEBAPP_URL || '').trim();
+      let savedUrl = '';
+      try {
+        savedUrl = localStorage.getItem(GAS_URL_STORAGE_KEY) || '';
+      } catch (e) {}
+      const rawUrl = String(savedUrl || DEFAULT_GAS_WEBAPP_URL || '').trim();
 
       if (!rawUrl) {
         if (manualTrigger) {
@@ -2297,9 +2292,6 @@
           savedGasUrl = storedUrl;
         }
       } catch (e) {}
-      if (savedGasUrl && document.getElementById('gasUrlInput')) {
-        document.getElementById('gasUrlInput').value = savedGasUrl;
-      }
 
       try {
         const existing = localStorage.getItem(LOCAL_CACHE_KEY);
@@ -2307,7 +2299,7 @@
           applyCatalogData(JSON.parse(existing), true);
         } else {
           document.getElementById('notice').className = 'notice warn';
-          document.getElementById('notice').textContent = 'Belum ada data MRP tersimpan di perangkat ini. Buka saat ada sinyal lalu klik "Sinkronkan Data MRP".';
+          document.getElementById('notice').textContent = 'Belum ada data MRP tersimpan di perangkat ini. Buka saat ada sinyal lalu klik "Sinkronkan Data".';
         }
       } catch (e) {}
 
