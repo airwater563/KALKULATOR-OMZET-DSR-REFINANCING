@@ -413,6 +413,7 @@
       font-size: 13px;
       background: #eff6ff;
       border-left: 4px solid #2563eb;
+      word-break: break-word;
     }
     .notice.warn {
       background: #fffbeb;
@@ -2144,6 +2145,9 @@
         if (!allRecords.length) {
           notice.className = 'notice warn';
           notice.textContent = (data && data.error) ? data.error : 'Belum ada data katalog tersimpan.';
+        } else if (!fromLocalCache) {
+          notice.className = 'notice warn';
+          notice.textContent = 'Respon server Apps Script: ' + ((data && data.error) || 'Data tidak valid') + ' (tetap memakai ' + allRecords.length + ' data tersimpan).';
         }
         return;
       }
@@ -2185,15 +2189,26 @@
       }
 
       try { localStorage.setItem(GAS_URL_STORAGE_KEY, rawUrl); } catch (e) {}
-      const fetchUrl = rawUrl + (rawUrl.indexOf('?') === -1 ? '?action=catalog' : '&action=catalog');
+      const sep = rawUrl.indexOf('?') === -1 ? '?' : '&';
+      const fetchUrl = rawUrl + sep + 'action=catalog&_ts=' + Date.now();
 
       if (manualTrigger) {
         notice.className = 'notice';
         notice.textContent = 'Mengambil data terbaru dari Google Sheets...';
       }
 
-      fetch(fetchUrl)
-        .then(res => res.json())
+      fetch(fetchUrl, { method: 'GET', redirect: 'follow', cache: 'no-store' })
+        .then(async res => {
+          const rawText = await res.text();
+          if (!res.ok) {
+            throw new Error('HTTP ' + res.status + ' — ' + rawText.slice(0, 120));
+          }
+          try {
+            return JSON.parse(rawText);
+          } catch (parseErr) {
+            throw new Error('Respon bukan JSON valid (cek akses Web App = Anyone & doGet): ' + rawText.slice(0, 120));
+          }
+        })
         .then(data => {
           if (data && !data.error) {
             try {
@@ -2205,13 +2220,14 @@
           }
           applyCatalogData(data, false);
         })
-        .catch(() => {
+        .catch(err => {
+          const detail = err && err.message ? err.message : 'Gagal terhubung ke server Apps Script';
           if (allRecords.length) {
-            notice.className = 'notice';
-            notice.textContent = 'Offline — menggunakan ' + allRecords.length + ' data motor yang sudah tersimpan di perangkat.';
+            notice.className = 'notice warn';
+            notice.textContent = 'Gagal sinkron (' + detail + ') — menggunakan ' + allRecords.length + ' data motor tersimpan di perangkat.';
           } else {
             notice.className = 'notice warn';
-            notice.textContent = 'Tidak dapat terhubung ke server Apps Script (periksa koneksi internet atau akses Web App).';
+            notice.textContent = 'Tidak dapat terhubung ke server Apps Script (' + detail + '). Periksa koneksi internet, akses Web App = Siapa saja, dan deployment versi terbaru.';
           }
         });
     }
@@ -2226,7 +2242,9 @@
       let savedGasUrl = DEFAULT_GAS_WEBAPP_URL;
       try {
         const storedUrl = localStorage.getItem(GAS_URL_STORAGE_KEY);
-        if (storedUrl) savedGasUrl = storedUrl;
+        if (storedUrl && storedUrl.includes('/macros/s/')) {
+          savedGasUrl = storedUrl;
+        }
       } catch (e) {}
       if (savedGasUrl && document.getElementById('gasUrlInput')) {
         document.getElementById('gasUrlInput').value = savedGasUrl;
