@@ -881,6 +881,16 @@
           </div>
 
           <div class="kpi-box" style="margin-top:0;">
+            <div class="kpi-section-title">Informasi Unit &amp; Pinjaman</div>
+            <div class="kpi-row"><span>Kode / Nama Faktur</span><span id="outKodeFaktur" class="kpi-val black-bold">-</span></div>
+            <div class="kpi-row"><span>Merek</span><span id="outMerek" class="kpi-val black-bold">-</span></div>
+            <div class="kpi-row"><span>Nama Pasar / Niaga</span><span id="outNamaPasar" class="kpi-val black-bold">-</span></div>
+            <div class="kpi-row"><span>Kode &amp; Model Objek</span><span id="outKodeModelObjek" class="kpi-val black-bold">-</span></div>
+            <div class="kpi-row"><span>Tahun Unit</span><span id="outTahunUnit" class="kpi-val black-bold">-</span></div>
+            <div class="kpi-row"><span>Nilai Pinjaman</span><span id="outNilaiPinjaman" class="kpi-val black-bold">-</span></div>
+            <div class="kpi-row"><span>Fee AXI</span><span id="outFeeAxi2B" class="kpi-val">-</span></div>
+
+            <div class="kpi-section-title">Rincian Uang Muka &amp; Biaya Awal</div>
             <div class="kpi-row"><span>Uang muka</span><span id="outUangMuka" class="kpi-val black-bold">-</span></div>
             <div class="kpi-row"><span>Administrasi</span><span id="outAdmin" class="kpi-val black-bold">-</span></div>
             <div class="kpi-row"><span>Asuransi</span><span id="outAsuransiTop" class="kpi-val">-</span></div>
@@ -889,7 +899,7 @@
               <span id="outTotalUangMuka" class="kpi-val" style="color:#c2410c;">-</span>
             </div>
 
-            <div class="kpi-section-title">Rincian Harga, DP Net, Pokok Hutang & Bunga</div>
+            <div class="kpi-section-title">Rincian Harga, DP Net, Pokok Hutang &amp; Bunga</div>
             <div class="kpi-row"><span>Harga otr</span><span id="outHargaOtr" class="kpi-val black-bold">-</span></div>
             <div class="kpi-row">
               <span>Dp net <span id="pctDpNet" class="pct-tag">0,00%</span></span>
@@ -1399,6 +1409,13 @@
     let displayedRows = [];
     let sheetImageMap = { byPasar: {}, byFaktur: {} };
     let selectedUnitLabel = '';
+    let selectedUnitMeta = {
+      kodeFaktur: '-',
+      merek: '-',
+      namaPasar: '-',
+      kodeModelObjek: '-',
+      tahunUnit: '-'
+    };
     let hideCustomerInternalCols = false;
     let orderMode = 'axi';
     let latestAngsuranRows = [];
@@ -1436,6 +1453,7 @@
         ? 'Jalur <b>Direct Order</b>: tanpa Fee AXI (<b>Rp 0</b>) & Administrasi <b>Rp 1.000.000</b>.'
         : 'Jalur <b>AXI</b>: ada Fee AXI sesuai pinjaman & Administrasi <b>Rp 550.000</b>.';
       calcTenorTable();
+      calcAlatBantu();
     }
 
     function extractDriveFileId(url) {
@@ -1704,6 +1722,7 @@
 
       latestAngsuranRows = snapshotRows;
       applyInternalColsVisibility();
+      calcAlatBantu();
     }
 
     function applyTenorToAlatBantu(idx) {
@@ -1729,6 +1748,9 @@
       const angsuran = parseNum(document.getElementById('abAngsuran').value);
       const admin = parseNum(document.getElementById('abAdmin').value);
       const tenor = parseInt(document.getElementById('abTenor').value, 10) || 24;
+
+      const nilaiPinjaman = parseNum(document.getElementById('simPinjamanInput').value);
+      const feeAxi = calcFeeAxi(nilaiPinjaman);
 
       const cfg = TENOR_CONFIG.find(t => t.tenor === tenor) || TENOR_CONFIG[2];
       const pctIns1 = cfg.ins1Pct;
@@ -1758,12 +1780,23 @@
       const totalBungaStr = rupiah(totalBungaRp);
       const tenorText = tenor + ' Bulan';
 
+      // Output Informasi Unit & Pinjaman
+      document.getElementById('outKodeFaktur').textContent = selectedUnitMeta.kodeFaktur || '-';
+      document.getElementById('outMerek').textContent = selectedUnitMeta.merek || '-';
+      document.getElementById('outNamaPasar').textContent = selectedUnitMeta.namaPasar || '-';
+      document.getElementById('outKodeModelObjek').textContent = selectedUnitMeta.kodeModelObjek || '-';
+      document.getElementById('outTahunUnit').textContent = selectedUnitMeta.tahunUnit || '-';
+      document.getElementById('outNilaiPinjaman').textContent = rupiah(nilaiPinjaman);
+      document.getElementById('outFeeAxi2B').textContent = rupiah(feeAxi);
+
+      // Output Rincian Uang Muka & Biaya Awal
       document.getElementById('outUangMuka').textContent = rupiah(uangMuka);
       document.getElementById('outAdmin').textContent = rupiah(admin);
       document.getElementById('outAsuransiTop').textContent = rupiah(asuransiRp);
       document.getElementById('pctTotalUangMuka').textContent = fmtPct(pctTotalUangMuka, 2);
       document.getElementById('outTotalUangMuka').textContent = rupiah(totalUangMuka);
 
+      // Output Rincian Harga, DP Net, Pokok Hutang & Bunga
       document.getElementById('outHargaOtr').textContent = rupiah(hargaOtr);
       document.getElementById('pctDpNet').textContent = fmtPct(pctDpNet, 2);
       document.getElementById('outDpNet').textContent = rupiah(dpNet);
@@ -1778,6 +1811,7 @@
       document.getElementById('outTenor').textContent = tenorText;
       document.getElementById('outTotalPembiayaan').textContent = rupiah(totalPembiayaan);
 
+      // Output Rincian Asuransi
       document.getElementById('pctTotalAsuransi').textContent = fmtPct(pctTotalIns, 2);
       document.getElementById('pctAsuransi1').textContent = fmtPct(pctIns1, 2);
       document.getElementById('pctAsuransi2').textContent = fmtPct(pctIns2, 2);
@@ -1788,6 +1822,15 @@
       document.getElementById('outAssBanjir').textContent = rupiah(assBanjir);
 
       latest2BRows = [
+        { type: 'section', label: 'Informasi Unit & Pinjaman' },
+        { type: 'row', label: 'Kode / Nama Faktur', value: selectedUnitMeta.kodeFaktur || '-', bold: true, color: '#0f172a' },
+        { type: 'row', label: 'Merek', value: selectedUnitMeta.merek || '-', bold: true, color: '#0f172a' },
+        { type: 'row', label: 'Nama Pasar / Niaga', value: selectedUnitMeta.namaPasar || '-', bold: true, color: '#0f172a' },
+        { type: 'row', label: 'Kode & Model Objek', value: selectedUnitMeta.kodeModelObjek || '-', bold: true, color: '#0f172a' },
+        { type: 'row', label: 'Tahun Unit', value: selectedUnitMeta.tahunUnit || '-', bold: true, color: '#0f172a' },
+        { type: 'row', label: 'Nilai Pinjaman', value: rupiah(nilaiPinjaman), bold: true, color: '#1d4ed8' },
+        { type: 'row', label: 'Fee AXI', value: rupiah(feeAxi), bold: true, color: '#0e7490' },
+        { type: 'section', label: 'Rincian Uang Muka & Biaya Awal' },
         { type: 'row', label: 'Uang muka', value: rupiah(uangMuka), bold: true, color: '#0f172a' },
         { type: 'row', label: 'Administrasi', value: rupiah(admin), bold: true, color: '#0f172a' },
         { type: 'row', label: 'Asuransi (' + fmtPct(pctTotalIns, 2) + ')', value: rupiah(asuransiRp) },
@@ -1812,7 +1855,13 @@
     function copySimSummary() {
       const lines = [
         'Jalur: ' + (orderMode === 'direct' ? 'Direct Order' : 'AXI'),
-        selectedUnitLabel ? 'Unit: ' + selectedUnitLabel : 'Unit: Manual',
+        'Kode / Nama Faktur: ' + document.getElementById('outKodeFaktur').textContent,
+        'Merek: ' + document.getElementById('outMerek').textContent,
+        'Nama Pasar / Niaga: ' + document.getElementById('outNamaPasar').textContent,
+        'Kode & Model Objek: ' + document.getElementById('outKodeModelObjek').textContent,
+        'Tahun Unit: ' + document.getElementById('outTahunUnit').textContent,
+        'Nilai Pinjaman: ' + document.getElementById('outNilaiPinjaman').textContent,
+        'Fee AXI: ' + document.getElementById('outFeeAxi2B').textContent,
         'Harga OTR: ' + document.getElementById('outHargaOtr').textContent,
         'Uang Muka: ' + document.getElementById('outUangMuka').textContent,
         'Administrasi: ' + document.getElementById('outAdmin').textContent,
@@ -2008,14 +2057,32 @@
       const item = displayedRows[Number(rowIdx)];
       if (!item || !item.rec) return;
       const rec = item.rec;
-      const yr = item.year || '';
+      const yr = item.year || '-';
       const price = Number(item.price || 0);
 
-      const namaPasar = rec.nama_pasar_niaga || rec.tipe_unit || '';
-      const kodeObjek = rec.kode_model_objek || rec.kode_unit || '';
-      const kodeFaktur = rec.kode_faktur || '';
+      const namaPasar = rec.nama_pasar_niaga || rec.tipe_unit || '-';
+      const kodeObjek = rec.kode_model_objek || rec.kode_unit || '-';
+      const modelObjek = rec.model_objek || '';
+      const kodeModelGabung = (modelObjek && modelObjek !== namaPasar && modelObjek !== kodeObjek)
+        ? (kodeObjek + ' (' + modelObjek + ')')
+        : kodeObjek;
+      const kodeFaktur = rec.kode_faktur || '-';
+      const merek = rec.merek || '-';
 
-      selectedUnitLabel = [kodeFaktur, namaPasar, kodeObjek, yr].filter(Boolean).join(' | ');
+      selectedUnitMeta = {
+        kodeFaktur: kodeFaktur,
+        merek: merek,
+        namaPasar: namaPasar,
+        kodeModelObjek: kodeModelGabung,
+        tahunUnit: String(yr)
+      };
+
+      selectedUnitLabel = [
+        kodeFaktur !== '-' ? kodeFaktur : '',
+        namaPasar !== '-' ? namaPasar : '',
+        kodeObjek !== '-' ? kodeObjek : '',
+        yr !== '-' ? yr : ''
+      ].filter(Boolean).join(' | ');
 
       document.getElementById('selectedUnitBanner').innerHTML =
         'Unit terpilih: <b>' + esc(selectedUnitLabel) + '</b>' +
