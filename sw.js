@@ -1,4 +1,4 @@
-const CACHE_NAME = "kalkulator-omzet-dsr-v2";
+const CACHE_NAME = "kalkulator-omzet-dsr-v3";
 
 const ASSETS_TO_CACHE = [
   "./",
